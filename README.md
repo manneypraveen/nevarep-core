@@ -25,7 +25,7 @@ python run.py backfill --start 2022-01-01 --end 2024-12-31
 ## Architecture
 
 ```
-analysis/    → Technical studies + multi-timeframe (4H→1H→15m→5m→3m) analysis
+analysis/    → Technical studies, multi-timeframe (4H→1H→15m→5m→3m) analysis, order book reads
 scrapers/    → Data collection (NSE, Yahoo Finance, FRED, MoneyControl)
 llm/         → LLM intelligence (news structuring, narratives, patterns)
 db/          → Database schema, loading, derived calculations
@@ -55,3 +55,11 @@ python run.py mtf --csv data/nifty_1m.csv --index NIFTY
 ```
 
 Top-down read: 4H trend → 1H key levels and liquidity → 15m BOS/CHoCH → 5m order block/FVG → 3m entry with R:R ≥ 2. See [docs/MTF_ANALYSIS.md](docs/MTF_ANALYSIS.md), which also maps Bloomberg Terminal functions to NEVAREP modules.
+
+## Backtesting and order book
+
+```bash
+python run.py backtest --csv data/nifty_1m.csv --index NIFTY
+```
+
+System Card driven backtester with real costs, 70/30 train/test split and automatic red flags; order-book module for execution checks (slippage, spread, icebergs, pulled liquidity, absorption). See [docs/BACKTESTING_AND_ORDER_BOOK.md](docs/BACKTESTING_AND_ORDER_BOOK.md).

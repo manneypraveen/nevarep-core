@@ -27,6 +27,8 @@ Commands:
                         help="Index: NIFTY, BANKNIFTY, SENSEX, CRUDEOIL")
     parser.add_argument("--csv", type=str, help="1m candles CSV (for mtf)")
     parser.add_argument("--asof", type=str, help="Analyse as of 'YYYY-MM-DD HH:MM'")
+    parser.add_argument("--stride", type=int, default=1,
+                        help="backtest: ask for a signal every Nth 3m bar (faster)")
 
     args = parser.parse_args()
 
@@ -41,8 +43,11 @@ Commands:
         print("🔮 Generating today's prediction...")
         # TODO: Import and run prediction engine
     elif args.command == "backtest":
-        print("📈 Running walk-forward backtest...")
-        # TODO: Import and run backtester
+        if args.csv:
+            run_mtf_backtest(args)
+        else:
+            print("📈 Running walk-forward backtest...")
+            # TODO: Import and run backtester
     elif args.command == "quality":
         print("✅ Running data quality checks...")
         # TODO: Import and run quality monitor
@@ -62,6 +67,24 @@ def run_mtf(args):
     asof = pd.Timestamp(args.asof) if args.asof else None
     report = analyze(df, args.index, asof=asof)
     print(json.dumps(report.to_dict(), indent=2, default=str))
+
+
+def run_mtf_backtest(args):
+    """Backtest the MTF strategy on a 1m candle file with the default System Card."""
+    from pathlib import Path
+    from analysis.mtf import load_candles_csv
+    from backtest.engine import SystemCard, mtf_strategy, run_backtest
+
+    df = load_candles_csv(args.csv)
+    card = SystemCard(instrument=args.index.upper())
+    res = run_backtest(df, mtf_strategy(args.index), card, decision_stride=args.stride)
+    print(res.summary())
+    out = Path("data/backtests")
+    out.mkdir(parents=True, exist_ok=True)
+    stem = f"mtf_{args.index.lower()}"
+    res.trades.to_csv(out / f"{stem}_trades.csv", index=False)
+    res.equity.to_csv(out / f"{stem}_equity.csv")
+    print(f"Trade log and equity curve saved in {out}/")
 
 
 if __name__ == "__main__":
